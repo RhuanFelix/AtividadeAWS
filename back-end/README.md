@@ -1,49 +1,190 @@
-# API de gerenciamento de arquivo
+# 🚀 API Spring Boot com AWS S3 e Permissões Dinâmicas via IAM STS
 
-Esta API faz parte de uma atividade proposta na disciplina de Sistemas Distribuídos, cujo objetivo é praticar as seguintes tecnologias da AWS:
+Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenciamento de arquivos no Amazon S3. O grande diferencial da arquitetura é o uso do **AWS Security Token Service (STS)** para garantir permissões dinâmicas: usuários `ADMIN` recebem credenciais temporárias para leitura/escrita, enquanto usuários `USER` recebem credenciais apenas para leitura, tudo isso sem expor chaves de acesso fixas (Access Keys) no servidor.
 
-- **EC2**: oferece capacidade computacional sob demanda e escalável na nuvem, permitindo lançar e configurar servidores virtuais (instâncias) conforme a necessidade.
-- **S3**: serviço de armazenamento de objetos que provê escalabilidade, disponibilidade, segurança e desempenho para armazenar e recuperar qualquer volume de dados.
-- **IAM**: serviço de gerenciamento de identidade e acesso que permite controlar, de forma segura, quem pode autenticar-se e quais permissões possui sobre os recursos da AWS.
+## Funcionalidades
+
+- O usuário pode criar uma conta e fazer login.
+- Se o usuário for administrador, consegue fazer escrita e leitura no S3, se for usuário padrão, só consegue apenas leitura.
 
 ## Tecnologias utilizadas
 
 - Java 21
-- Maven
-- Spring Boot
+- PostgreSQL
 - Docker
+- AWS
+- 
 
-## Funcionalidades
+---
 
-Nem todas as funcionalidades estão implementadas; apenas as de autenticação e autorização estão prontas. As demais são planejadas para implementação futura.
+## 🏗️ Arquitetura da Solução
 
-- Autenticação e autorização com Spring Security e JWT.
-- Hospedagem do servidor no EC2.
-- Armazenamento e consultas de arquivos no S3.
-- Utilização do IAM para definir permissões de usuário, limitando o que ele pode fazer dentro da aplicação.
+1. **Spring Security:** Autentica o usuário via JWT e verifica a role (`ADMIN` ou `USER`).
+2. **AWS STS:** A aplicação (rodando na EC2) solicita credenciais temporárias para a role correspondente à permissão do usuário.
+3. **AWS IAM:** A role da EC2 tem permissão *apenas* para assumir outras roles (`sts:AssumeRole`). Ela não tem acesso direto ao S3.
+4. **Amazon S3:** Recebe a requisição usando as credenciais temporárias geradas pelo STS.
 
-## Endpoints
+---
 
-Atualmente, estão implementados os seguintes endpoints:
+## ☁️ Parte 1: Configuração da Infraestrutura na AWS
 
-- `/api/swagger-ui.html`: acessa o Swagger da API.
-- `/api/auth/register`: permite que o usuário se cadastre.
-- `/api/auth/login`: permite que o usuário faça login.
+### 1.1. Criar o Bucket no S3
+1. Acesse o console do **S3** e crie um bucket (ex: `meu-bucket-atividade`).
+2. Mantenha o bloqueio de acesso público ativado.
 
-## Executando o projeto
+### 1.2. Criar as Políticas de Permissão do IAM (Policies)
+Vá ao **IAM > Políticas > Criar política**. Crie as duas políticas abaixo (substitua `SEU-BUCKET` pelo nome real):
 
-Para executar o projeto, é necessário ter as tecnologias listadas em *Tecnologias utilizadas*.
-
-Abra o terminal e digite o seguinte comando:
-
-```shell
-docker compose up -d
+**Política de Administrador (`S3AdminPolicy`):** Permite listar, baixar e enviar.
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket"],
+            "Resource": "arn:aws:s3:::SEU-BUCKET"
+        },
+        {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject", "s3:PutObject"],
+            "Resource": "arn:aws:s3:::SEU-BUCKET/*"
+        }
+    ]
+}
 ```
 
-Caso o comando acima não funcione, utilize:
-
-```shell
-docker-compose up -d
+**Política de Leitura (`S3ReadOnlyPolicy`):** Permite listar e baixar.
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket"],
+            "Resource": "arn:aws:s3:::SEU-BUCKET"
+        },
+        {
+            "Effect": "Allow",
+            "Action": ["s3:GetObject"],
+            "Resource": "arn:aws:s3:::SEU-BUCKET/*"
+        }
+    ]
+}
 ```
 
-Após subir o banco no Docker, acesse a classe [BackEndApplication.java](./src/main/java/com/atividadeaws/back_end/BackEndApplication.java) e clique no botão de run.
+### 1.3. Criar as Funções (Roles) do STS
+Ainda no **IAM > Funções**, crie as duas roles que a aplicação vai usar.
+
+**Role `S3-Admin-Role`:**
+1. Selecione **"Política de confiança personalizada"** e cole (substitua pelo ARN da sua futura role da EC2, ex: `EC2-S3-Base-Role`):
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Principal": { "AWS": "arn:aws:iam::SUA-CONTA:role/EC2-S3-Base-Role" },
+        "Action": "sts:AssumeRole"
+    }]
+}
+```
+2. Anexe a política `S3AdminPolicy`. Nomeie a role como `S3-Admin-Role`.
+
+**Role `S3-ReadOnly-Role`:**
+1. Use a mesma **Política de confiança personalizada** da role acima.
+2. Anexe a política `S3ReadOnlyPolicy`. Nomeie a role como `S3-ReadOnly-Role`.
+
+### 1.4. Criar e Configurar a Role da EC2
+1. Crie uma nova role para a EC2 chamada **`EC2-S3-Base-Role`** (Tipo: EC2).
+2. **Não** anexe nenhuma política do S3 a ela.
+3. Crie uma **Política Inline** chamada `PermitirAssumirRoles` com o seguinte JSON (substitua `SUA-CONTA`):
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Effect": "Allow",
+        "Action": "sts:AssumeRole",
+        "Resource": [
+            "arn:aws:iam::SUA-CONTA:role/S3-Admin-Role",
+            "arn:aws:iam::SUA-CONTA:role/S3-ReadOnly-Role"
+        ]
+    }]
+}
+```
+
+### 1.5. Criar a Instância EC2
+1. Crie uma instância **Ubuntu**.
+2. No passo 3 (Configurar instância), em "Detalhes avançados" ou "Perfil da instância", **anexe a role `EC2-S3-Base-Role`**.
+3. No Security Group, libere as portas **22 (SSH)** e **8080 (TCP Personalizado)**.
+
+---
+
+## 💻 Parte 2: Preparação, Deploy e Acesso à EC2
+
+Nesta etapa, você vai gerar o arquivo executável da sua API, conectar-se ao servidor da AWS e prepará-lo para receber a aplicação.
+
+> **Nota sobre o Git:** O arquivo `application.yaml` real (com as credenciais e variáveis de ambiente) **não deve ser comitado** no GitHub. O repositório deve conter apenas um `application-example.yaml` para fins de documentação. No entanto, durante o deploy, o seu `application.yaml` local será enviado diretamente para a EC2.
+
+### 2.1. Gerar o arquivo `.jar`
+No seu ambiente de desenvolvimento local, na raiz do projeto, abra o terminal e execute o comando do Maven para empacotar a aplicação:
+
+```bash
+./mvnw clean package -DskipTests
+```
+*(Ou `mvn clean package -DskipTests` se não estiver usando o wrapper).*
+
+Isso criará o arquivo executável dentro da pasta `target/` (ex: `target/back-end-0.0.1-SNAPSHOT.jar`).
+
+### 2.2. Entendendo o arquivo `.pem` e Acessando a EC2 via SSH
+Ao criar a instância EC2, você foi obrigado a baixar um **par de chaves (`.pem`)**.
+*   **O que é?** É a sua chave privada de segurança. A AWS guarda a chave pública no servidor, e você usa a chave privada (`.pem`) para provar que é você quem está tentando acessar a máquina.
+*   **Atenção:** Nunca compartilhe esse arquivo. Se perdê-lo, perderá o acesso à instância.
+
+**Passo a passo para conectar (Ubuntu):**
+
+1. Abra o terminal no seu computador local (onde o arquivo `.pem` foi salvo).
+2. Ajuste as permissões do arquivo para que apenas o seu usuário possa lê-lo (isso é obrigatório pelo SSH):
+   ```bash
+   chmod 400 caminho/para/sua-chave.pem
+   ```
+3. Conecte-se via SSH. Como a sua instância é **Ubuntu**, o usuário padrão é `ubuntu`. Substitua pelo IP público da sua instância:
+   ```bash
+   ssh -i caminho/para/sua-chave.pem ubuntu@SEU_IP_PUBLICO
+   ```
+4. Na primeira conexão, digite `yes` para confirmar a autenticidade do servidor.
+
+### 2.3. Preparar o Ambiente na EC2 (Java 21)
+Já conectado à instância via SSH, atualize o sistema e instale o **Java 21** (versão utilizada pela aplicação):
+
+```bash
+# Atualizar o sistema
+sudo apt update && sudo apt upgrade -y
+
+# Instalar o Java 21
+sudo apt install openjdk-21-jdk -y
+
+# Verificar se instalou corretamente
+java -version
+```
+
+*(Se a sua aplicação usar um banco de dados PostgreSQL, instale-o também: `sudo apt install postgresql postgresql-contrib -y`).*
+
+### 2.4. Enviar os arquivos para a EC2
+Ainda no terminal do seu computador local (abra uma nova aba ou janela, não feche a sessão SSH), envie o `.jar` e o `application.yaml` para o servidor usando o comando `scp`:
+
+```bash
+# Enviar o arquivo JAR
+scp -i caminho/para/sua-chave.pem target/seu-projeto.jar ubuntu@SEU_IP_PUBLICO:/home/ubuntu/
+
+# Enviar o application.yaml real (com as variáveis preenchidas)
+scp -i caminho/para/sua-chave.pem src/main/resources/application.yaml ubuntu@SEU_IP_PUBLICO:/home/ubuntu/
+```
+
+### 2.5. Executar a Aplicação
+Volte para o terminal onde você está conectado à instância EC2 (via SSH). Você verá os arquivos que acabou de enviar. Para rodar a API:
+
+```bash
+java -jar seu-projeto.jar
+```
+
+A aplicação vai iniciar, ler o `application.yaml` local (que contém os ARNs do STS, nome do bucket, senhas do banco, etc.) e estará pronta para receber requisições na porta 8080. *(Para deixar rodando em segundo plano após fechar o terminal, você pode usar ferramentas como `nohup` ou configurar um serviço no `systemd`)*.

@@ -30,4 +30,7 @@ springdoc:
 aws:
   region: regiao_aws
   s3:
-    bucket-name: nome_do_bucket_s3
+    bucket-name: nome_do_bucket
+  sts:
+    admin-role-arn: arn:aws:iam::id_aws:role/funcao_iam
+    readonly-role-arn: arn:aws:iam::id_aws:role/funcao_iam

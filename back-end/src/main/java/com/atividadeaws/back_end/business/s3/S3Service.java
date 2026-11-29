@@ -12,44 +12,35 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.UUID;
 
 @Service
 public class S3Service {
 
-    private final S3Client s3Client;
-    private final S3Presigner s3Presigner;
+    private final AssumedRoleS3Service assumedRoleS3Service;
     private final String bucketName;
 
-    public S3Service(S3Client s3Client, S3Presigner s3Presigner,
+    public S3Service(AssumedRoleS3Service assumedRoleS3Service,
                      @Value("${aws.s3.bucket-name}") String bucketName) {
-        this.s3Client = s3Client;
-        this.s3Presigner = s3Presigner;
+        this.assumedRoleS3Service = assumedRoleS3Service;
         this.bucketName = bucketName;
     }
 
-    public void uploadFile(String key, MultipartFile file) throws IOException {
+    public void uploadFile(String key, MultipartFile file, String userRole) throws IOException {
+        S3Client s3Client = assumedRoleS3Service.getS3ClientForRole(userRole);
         PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .contentType(file.getContentType())
-                .build();
-
+                .bucket(bucketName).key(key).contentType(file.getContentType()).build();
         s3Client.putObject(putObjectRequest,
                 RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
     }
 
-    public String generatePresignedDownloadUrl(String key) {
+    public String generatePresignedDownloadUrl(String key, String userRole) {
+        S3Presigner s3Presigner = assumedRoleS3Service.getS3PresignerForRole(userRole);
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                .bucket(bucketName)
-                .key(key)
-                .build();
-
+                .bucket(bucketName).key(key).build();
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
-                .signatureDuration(Duration.ofMinutes(10)) // Link válido por 10 minutos
+                .signatureDuration(Duration.ofMinutes(10))
                 .getObjectRequest(getObjectRequest)
                 .build();
-
         return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
 }
