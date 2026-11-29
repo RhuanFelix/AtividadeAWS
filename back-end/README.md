@@ -1,4 +1,4 @@
-# 🚀 API Spring Boot com AWS S3 e Permissões Dinâmicas via IAM STS
+# API Spring Boot com AWS S3 e Permissões Dinâmicas via IAM STS
 
 Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenciamento de arquivos no Amazon S3. O grande diferencial da arquitetura é o uso do **AWS Security Token Service (STS)** para garantir permissões dinâmicas: usuários `ADMIN` recebem credenciais temporárias para leitura/escrita, enquanto usuários `USER` recebem credenciais apenas para leitura, tudo isso sem expor chaves de acesso fixas (Access Keys) no servidor.
 
@@ -13,11 +13,12 @@ Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenci
 - PostgreSQL
 - Docker
 - AWS
-- 
+- Maven
+- Spring Boot
 
 ---
 
-## 🏗️ Arquitetura da Solução
+## Arquitetura da Solução
 
 1. **Spring Security:** Autentica o usuário via JWT e verifica a role (`ADMIN` ou `USER`).
 2. **AWS STS:** A aplicação (rodando na EC2) solicita credenciais temporárias para a role correspondente à permissão do usuário.
@@ -26,7 +27,7 @@ Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenci
 
 ---
 
-## ☁️ Parte 1: Configuração da Infraestrutura na AWS
+## Parte 1: Configuração da Infraestrutura na AWS
 
 ### 1.1. Criar o Bucket no S3
 1. Acesse o console do **S3** e crie um bucket (ex: `meu-bucket-atividade`).
@@ -119,7 +120,7 @@ Ainda no **IAM > Funções**, crie as duas roles que a aplicação vai usar.
 
 ---
 
-## 💻 Parte 2: Preparação, Deploy e Acesso à EC2
+## Parte 2: Preparação, Deploy e Acesso à EC2
 
 Nesta etapa, você vai gerar o arquivo executável da sua API, conectar-se ao servidor da AWS e prepará-lo para receber a aplicação.
 
