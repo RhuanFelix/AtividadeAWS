@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.atividadeaws</groupId>
 	<artifactId>back-end</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.0.2-SNAPSHOT</version>
 	<name/>
 	<description/>
 	<url/>
@@ -89,6 +89,12 @@
 			<groupId>com.auth0</groupId>
 			<artifactId>java-jwt</artifactId>
 			<version>4.6.2</version>
+		</dependency>
+		<!-- Source: https://mvnrepository.com/artifact/software.amazon.awssdk/s3 -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>2.59.9</version>
 		</dependency>
 	</dependencies>
 

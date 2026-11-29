@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: back-end
+  datasource:
+    url: jdbc:postgresql://localhost:5432/seu_banco
+    username: seu_username
+    password: sua_senha
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+server:
+  servlet:
+    context-path: /api
+
+api:
+  security:
+    jwt:
+      secret: chave-secreta
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+aws:
+  region: regiao_aws
+  s3:
+    bucket-name: nome_do_bucket_s3
