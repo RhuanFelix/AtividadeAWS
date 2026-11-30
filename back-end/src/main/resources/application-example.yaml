@@ -2,9 +2,9 @@ spring:
   application:
     name: back-end
   datasource:
-    url: jdbc:postgresql://localhost:5433/banco_atividade_aws
-    username: postgres
-    password: postgres
+    url: jdbc:postgresql://localhost:5432/seu_banco
+    username: seu_username
+    password: sua_senha
   flyway:
     enabled: true
     baseline-on-migrate: true
@@ -26,3 +26,11 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+aws:
+  region: regiao_aws
+  s3:
+    bucket-name: nome_do_bucket
+  sts:
+    admin-role-arn: arn:aws:iam::id_aws:role/funcao_iam
+    readonly-role-arn: arn:aws:iam::id_aws:role/funcao_iam

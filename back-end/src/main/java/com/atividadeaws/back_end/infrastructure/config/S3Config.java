@@ -1,0 +1,33 @@
+package com.atividadeaws.back_end.infrastructure.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+
+@Configuration
+public class S3Config {
+
+    @Value("${aws.region}")
+    private String region;
+
+    // Não precisamos mais ler as chaves do application.yaml aqui!
+
+    @Bean
+    public S3Client s3Client() {
+        return S3Client.builder()
+                .region(Region.of(region))
+                // Sem credenciais explícitas! O SDK da AWS vai buscar da Role da EC2 automaticamente.
+                .build();
+    }
+
+    @Bean
+    public S3Presigner s3Presigner() {
+        return S3Presigner.builder()
+                .region(Region.of(region))
+                // Também sem credenciais explícitas!
+                .build();
+    }
+}
