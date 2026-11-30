@@ -1,6 +1,8 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { cadastrarUsuario } from "../../services/authService";
 import "./Cadastro.css";
 
 interface CadastroFormData {
@@ -13,6 +15,7 @@ interface CadastroFormData {
 }
 
 function Cadastro() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState<CadastroFormData>({
     nome: "",
     email: "",
@@ -21,6 +24,8 @@ function Cadastro() {
     tipoUsuario: "user",
     regra: "USER",
   });
+  const [carregando, setCarregando] = useState(false);
+  const [erroCadastro, setErroCadastro] = useState("");
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -36,26 +41,38 @@ function Cadastro() {
     }));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setErroCadastro("");
 
     if (formData.senha !== formData.confirmarSenha) {
-      alert("As senhas não coincidem!");
+      setErroCadastro("As senhas não coincidem.");
       return;
     }
 
-    // Dados preparados para envio ao backend
-    const dadosCadastro = {
-      nome: formData.nome,
-      email: formData.email,
-      senha: formData.senha,
-      tipoUsuario: formData.tipoUsuario,
-      regra: formData.regra,
-    };
+    try {
+      setCarregando(true);
+      await cadastrarUsuario({
+        nome: formData.nome,
+        email: formData.email,
+        senha: formData.senha,
+        regra: formData.regra,
+      });
 
-    console.log("Dados do cadastro:", dadosCadastro);
-
-    alert("Cadastro realizado com sucesso!");
+      alert("Cadastro realizado com sucesso. Faça login para continuar.");
+      navigate("/");
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        setErroCadastro(
+          error.response?.data?.message ||
+            "Não foi possível realizar o cadastro. Verifique os dados ou tente outro e-mail."
+        );
+      } else {
+        setErroCadastro("Ocorreu um erro inesperado ao realizar o cadastro.");
+      }
+    } finally {
+      setCarregando(false);
+    }
   };
 
   return (
@@ -118,9 +135,12 @@ function Cadastro() {
             placeholder="Crie uma senha"
             value={formData.senha}
             onChange={handleChange}
-            minLength={6}
+            minLength={8}
+            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}"
+            title="Use pelo menos 8 caracteres, incluindo maiúscula, minúscula, número e símbolo."
             required
           />
+          <small>Use 8 ou mais caracteres, com maiúscula, minúscula, número e símbolo.</small>
         </div>
 
         <div className="cadastro-group">
@@ -133,13 +153,15 @@ function Cadastro() {
             placeholder="Digite sua senha novamente"
             value={formData.confirmarSenha}
             onChange={handleChange}
-            minLength={6}
+            minLength={8}
             required
           />
         </div>
 
-        <button type="submit">
-          Cadastrar
+        {erroCadastro && <p role="alert" className="cadastro-erro">{erroCadastro}</p>}
+
+        <button type="submit" disabled={carregando}>
+          {carregando ? "Cadastrando..." : "Cadastrar"}
         </button>
 
         <div className="cadastro-login-link">

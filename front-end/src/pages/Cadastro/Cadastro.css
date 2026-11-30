@@ -74,6 +74,22 @@
   background-color: #1d4ed8;
 }
 
+.cadastro-form button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.cadastro-erro {
+  margin: 0 0 16px;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.cadastro-group small {
+  color: #666;
+  font-size: 12px;
+}
+
 .cadastro-login-link {
   display: flex;
   justify-content: center;

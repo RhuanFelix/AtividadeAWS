@@ -6,7 +6,7 @@ export interface CadastroPayload {
   nome: string;
   email: string;
   senha: string;
-  tipoUsuario: "user" | "admin";
+  regra: "USER" | "ADMIN";
 }
 
 export interface LoginResponse {
