@@ -10,7 +10,7 @@ export interface ConsultaArquivoResponse {
 export async function uploadArquivo(arquivo: File) {
   const formData = new FormData();
 
-  formData.append("arquivo", arquivo);
+  formData.append("file", arquivo);
 
   const response = await api.post(
     "/files/upload",
