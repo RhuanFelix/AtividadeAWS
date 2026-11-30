@@ -15,6 +15,7 @@
   background-color: #ffffff;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
 }
 
 .login-form h1 {
@@ -48,6 +49,7 @@
   border-radius: 6px;
   outline: none;
   font-size: 14px;
+  box-sizing: border-box;
 }
 
 .form-group input:focus {
@@ -69,4 +71,28 @@
 
 .login-form button:hover {
   background-color: #1d4ed8;
+}
+
+/* Link para cadastro */
+
+.cadastro-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: 20px;
+  font-size: 14px;
+  color: #777;
+}
+
+.cadastro-link a {
+  color: #2563eb;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.cadastro-link a:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
 }

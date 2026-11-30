@@ -1,0 +1,250 @@
+
+.arquivos-container {
+  width: 100%;
+  min-height: 100vh;
+  padding: 40px 30px;
+  background-color: #f4f6f9;
+  box-sizing: border-box;
+}
+
+.arquivos-header {
+  max-width: 1100px;
+  margin: 0 auto 35px;
+}
+
+.arquivos-header h1 {
+  color: #222;
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.arquivos-header p {
+  color: #777;
+  font-size: 15px;
+  margin: 0;
+}
+
+.arquivos-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.arquivo-card {
+  background-color: #fff;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+
+.arquivo-card-header {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.arquivo-icon {
+  width: 45px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #eff6ff;
+  color: #2563eb;
+  border-radius: 10px;
+  font-size: 28px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.consulta-icon {
+  background-color: #f0fdf4;
+  color: #16a34a;
+}
+
+.arquivo-card-header h2 {
+  font-size: 19px;
+  color: #222;
+  margin: 0 0 5px;
+}
+
+.arquivo-card-header p {
+  font-size: 13px;
+  color: #888;
+  margin: 0;
+}
+
+.arquivo-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.arquivo-input-group label {
+  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arquivo-input-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.arquivo-input-group input:focus {
+  border-color: #2563eb;
+}
+
+.arquivo-input-group input[type="file"] {
+  background-color: #fafafa;
+  cursor: pointer;
+}
+
+.arquivo-selecionado {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  margin-bottom: 20px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.arquivo-selecionado span,
+.arquivo-selecionado small {
+  color: #777;
+  font-size: 12px;
+}
+
+.arquivo-selecionado strong {
+  color: #333;
+  font-size: 14px;
+}
+
+.arquivo-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 7px;
+  background-color: #2563eb;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  box-sizing: border-box;
+}
+
+.arquivo-button:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.arquivo-button:disabled {
+  background-color: #a5b4fc;
+  cursor: not-allowed;
+}
+
+.arquivo-mensagem {
+  margin-top: 15px;
+  font-size: 13px;
+}
+
+.arquivo-mensagem.sucesso {
+  color: #15803d;
+}
+
+.arquivo-mensagem.erro {
+  color: #dc2626;
+}
+
+.arquivo-resultado {
+  margin-top: 25px;
+  padding: 18px;
+  background-color: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+}
+
+.arquivo-resultado h3 {
+  color: #166534;
+  font-size: 15px;
+  margin: 0 0 15px;
+}
+
+.arquivo-url {
+  padding: 12px;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.arquivo-url a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.arquivo-url a:hover {
+  text-decoration: underline;
+}
+
+.arquivo-acoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.arquivo-button-secundario {
+  flex: 1;
+  width: auto;
+  padding: 10px;
+  background-color: #fff;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+  font-size: 13px;
+}
+
+.arquivo-button-secundario:hover {
+  background-color: #eff6ff;
+}
+
+@media (max-width: 768px) {
+  .arquivos-container {
+    padding: 30px 15px;
+  }
+
+  .arquivos-content {
+    grid-template-columns: 1fr;
+  }
+
+  .arquivo-card {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 400px) {
+  .arquivo-acoes {
+    flex-direction: column;
+  }
+
+  .arquivos-header h1 {
+    font-size: 23px;
+  }
+}

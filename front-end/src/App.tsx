@@ -1,12 +1,8 @@
 
-import Login from "./pages/Login/Login";
+import AppRoutes from "../routes/Routes";
 
 function App() {
-  return (
-    <>
-      <Login />
-    </>
-  );
+  return <AppRoutes />;
 }
 
 export default App;
