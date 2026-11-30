@@ -1,6 +1,7 @@
 package com.atividadeaws.back_end.controllers.s3;
 
 import com.atividadeaws.back_end.business.s3.S3Service;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -12,32 +13,28 @@ import java.io.IOException;
 
 @RestController
 @RequestMapping("/files")
-public class FileController {
-
+@RequiredArgsConstructor
+public class ArquivoController {
     private final S3Service s3Service;
-
-    public FileController(S3Service s3Service) {
-        this.s3Service = s3Service;
-    }
 
     @PostMapping("/upload")
     @PreAuthorize("hasRole('ADMIN')") // Garante que só ADM chegue aqui
-    public ResponseEntity<String> upload(@RequestParam("file") MultipartFile file) throws IOException {
-        String userRole = getCurrentUserRole(); // Método auxiliar para pegar a role
-        String key = file.getOriginalFilename();
-        s3Service.uploadFile(key, file, userRole);
-        return ResponseEntity.ok("Upload realizado com sucesso: " + key);
+    public ResponseEntity<String> upload(@RequestParam("file") MultipartFile arquivo) throws IOException {
+        String regraUsuario = obterFuncaoUsuarioLogado(); // Método auxiliar para pegar a role
+        String chave = arquivo.getOriginalFilename();
+        s3Service.fazerUploadArquivo(chave, arquivo, regraUsuario);
+        return ResponseEntity.ok("Upload realizado com sucesso: " + chave);
     }
 
-    @GetMapping("/download/{fileName}")
-    public ResponseEntity<String> download(@PathVariable String fileName) {
-        String userRole = getCurrentUserRole();
-        String url = s3Service.generatePresignedDownloadUrl(fileName, userRole);
+    @GetMapping("/download/{nomeArquivo}")
+    public ResponseEntity<String> download(@PathVariable String nomeArquivo) {
+        String regraUsuario = obterFuncaoUsuarioLogado();
+        String url = s3Service.gerarUrlDownloadPreAssinada(nomeArquivo, regraUsuario);
         return ResponseEntity.ok(url);
     }
 
     // Exemplo de como obter a role do usuário logado
-    private String getCurrentUserRole() {
+    private String obterFuncaoUsuarioLogado() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getAuthorities() != null) {
             return authentication.getAuthorities().stream()

@@ -16,30 +16,29 @@ import java.time.Duration;
 @Service
 public class S3Service {
 
-    private final AssumedRoleS3Service assumedRoleS3Service;
-    private final String bucketName;
+    private final AssumirFuncaoS3Service assumirFuncaoS3Service;
+    private final String nomeBucket;
 
-    public S3Service(AssumedRoleS3Service assumedRoleS3Service,
-                     @Value("${aws.s3.bucket-name}") String bucketName) {
-        this.assumedRoleS3Service = assumedRoleS3Service;
-        this.bucketName = bucketName;
+    public S3Service(AssumirFuncaoS3Service assumirFuncaoS3Service, @Value("${aws.s3.bucket-name}") String nomeBucket) {
+        this.assumirFuncaoS3Service = assumirFuncaoS3Service;
+        this.nomeBucket = nomeBucket;
     }
 
-    public void uploadFile(String key, MultipartFile file, String userRole) throws IOException {
-        S3Client s3Client = assumedRoleS3Service.getS3ClientForRole(userRole);
-        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName).key(key).contentType(file.getContentType()).build();
-        s3Client.putObject(putObjectRequest,
-                RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
+    public void fazerUploadArquivo(String chave, MultipartFile arquivo, String funcaoUsuario) throws IOException {
+        S3Client clienteS3 = assumirFuncaoS3Service.obterClienteS3ParaFuncao(funcaoUsuario);
+        PutObjectRequest requisicao = PutObjectRequest.builder()
+                .bucket(nomeBucket).key(chave).contentType(arquivo.getContentType()).build();
+        clienteS3.putObject(requisicao,
+                RequestBody.fromInputStream(arquivo.getInputStream(), arquivo.getSize()));
     }
 
-    public String generatePresignedDownloadUrl(String key, String userRole) {
-        S3Presigner s3Presigner = assumedRoleS3Service.getS3PresignerForRole(userRole);
-        GetObjectRequest getObjectRequest = GetObjectRequest.builder()
-                .bucket(bucketName).key(key).build();
+    public String gerarUrlDownloadPreAssinada(String chave, String funcaoUsuario) {
+        S3Presigner s3Presigner = assumirFuncaoS3Service.obterS3PresignerParaFuncao(funcaoUsuario);
+        GetObjectRequest requisicao = GetObjectRequest.builder()
+                .bucket(nomeBucket).key(chave).build();
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
                 .signatureDuration(Duration.ofMinutes(10))
-                .getObjectRequest(getObjectRequest)
+                .getObjectRequest(requisicao)
                 .build();
         return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
