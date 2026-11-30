@@ -92,7 +92,7 @@ function Arquivos() {
 
       const resposta = await consultarArquivo(nomeArquivo.trim());
 
-      setUrlArquivo(resposta.url);
+      setUrlArquivo(resposta);
     } catch (error) {
       console.error("Erro na consulta:", error);
 
