@@ -6,6 +6,8 @@ Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenci
 
 - O usuário pode criar uma conta e fazer login.
 - Se o usuário for administrador, consegue fazer escrita e leitura no S3, se for usuário padrão, só consegue apenas leitura.
+- Cada upload registra no PostgreSQL os metadados do arquivo e o usuário que o enviou.
+- Usuários autenticados podem consultar os metadados paginados de todos os arquivos; a resposta inclui um link pré-assinado com validade de 10 minutos.
 
 ## Tecnologias utilizadas
 
@@ -24,6 +26,14 @@ Este projeto é uma API Spring Boot hospedada na AWS (EC2) que permite o gerenci
 2. **AWS STS:** A aplicação (rodando na EC2) solicita credenciais temporárias para a role correspondente à permissão do usuário.
 3. **AWS IAM:** A role da EC2 tem permissão *apenas* para assumir outras roles (`sts:AssumeRole`). Ela não tem acesso direto ao S3.
 4. **Amazon S3:** Recebe a requisição usando as credenciais temporárias geradas pelo STS.
+
+## Endpoints de arquivos
+
+- `POST /api/files/upload`: envia o arquivo no campo multipart `file`. A API gera uma chave única no S3 e persiste os metadados no banco.
+- `GET /api/files?page=0&size=20`: lista os metadados, ordenados do envio mais recente para o mais antigo. O tamanho máximo da página é 100. Cada item inclui uma URL pré-assinada que expira em 10 minutos.
+- `GET /api/files/download/{chave}`: gera uma URL pré-assinada para a chave S3 informada.
+
+O bucket continua privado. O banco armazena o bucket e a chave do objeto; a URL temporária é gerada pela API quando solicitada e não é persistida.
 
 ---
 
