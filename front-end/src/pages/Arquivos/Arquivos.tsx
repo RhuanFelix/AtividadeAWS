@@ -1,9 +1,11 @@
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import axios from "axios";
 import {
   uploadArquivo,
   consultarArquivo,
+  listarArquivos,
+  type ArquivoItem,
 } from "../../services/arquivoService";
 
 import "./Arquivos.css";
@@ -20,6 +22,33 @@ function Arquivos() {
   const [erroUpload, setErroUpload] = useState("");
   const [erroConsulta, setErroConsulta] = useState("");
   const [mensagemCopia, setMensagemCopia] = useState("");
+  const [arquivos, setArquivos] = useState<ArquivoItem[]>([]);
+  const [pagina, setPagina] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(0);
+  const [totalArquivos, setTotalArquivos] = useState(0);
+  const [carregandoLista, setCarregandoLista] = useState(false);
+  const [erroLista, setErroLista] = useState("");
+
+  const carregarArquivos = useCallback(async (paginaAtual: number) => {
+    try {
+      setCarregandoLista(true);
+      setErroLista("");
+      const resposta = await listarArquivos(paginaAtual);
+      setArquivos(resposta.content);
+      setPagina(resposta.number);
+      setTotalPaginas(resposta.totalPages);
+      setTotalArquivos(resposta.totalElements);
+    } catch (error) {
+      console.error("Erro ao listar arquivos:", error);
+      setErroLista("Não foi possível carregar a lista de arquivos.");
+    } finally {
+      setCarregandoLista(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void carregarArquivos(0);
+  }, [carregarArquivos]);
 
   const handleArquivoChange = (
     event: ChangeEvent<HTMLInputElement>
@@ -49,6 +78,7 @@ function Arquivos() {
       await uploadArquivo(arquivo);
 
       setMensagemUpload("Arquivo enviado com sucesso!");
+      await carregarArquivos(pagina);
       setArquivo(null);
 
       const input = document.getElementById(
@@ -92,7 +122,7 @@ function Arquivos() {
 
       const resposta = await consultarArquivo(nomeArquivo.trim());
 
-      setUrlArquivo(resposta);
+      setUrlArquivo(resposta.url);
     } catch (error) {
       console.error("Erro na consulta:", error);
 
@@ -301,6 +331,52 @@ function Arquivos() {
         </section>
 
       </div>
+
+      <section className="arquivo-card arquivo-lista">
+        <div className="arquivo-card-header">
+          <div className="arquivo-icon lista-icon"><span>☷</span></div>
+          <div>
+            <h2>Arquivos armazenados</h2>
+            <p>{totalArquivos} arquivo(s) encontrado(s)</p>
+          </div>
+        </div>
+
+        {erroLista && <p className="arquivo-mensagem erro">{erroLista}</p>}
+        {carregandoLista ? (
+          <p className="lista-vazia">Carregando arquivos...</p>
+        ) : arquivos.length === 0 ? (
+          <p className="lista-vazia">Nenhum arquivo encontrado.</p>
+        ) : (
+          <ul className="arquivo-lista-itens">
+            {arquivos.map((item) => (
+              <li key={`${item.fileName}-${item.downloadUrl}`} className="arquivo-lista-item">
+                <div className="arquivo-lista-info">
+                  <strong>{item.fileName}</strong>
+                  <small>
+                    {[item.contentType, item.size != null ? `${(item.size / 1024).toFixed(1)} KB` : null,
+                      item.lastModified ? new Date(item.lastModified).toLocaleString("pt-BR") : null]
+                      .filter(Boolean).join(" · ") || "Metadados indisponíveis"}
+                  </small>
+                </div>
+                <a className="arquivo-button arquivo-button-secundario arquivo-download"
+                  href={item.downloadUrl} target="_blank" rel="noopener noreferrer" download>
+                  Baixar
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <nav className="arquivo-paginacao" aria-label="Paginação dos arquivos">
+          <button type="button" className="arquivo-button arquivo-button-secundario"
+            disabled={carregandoLista || pagina <= 0}
+            onClick={() => void carregarArquivos(pagina - 1)}>Anterior</button>
+          <span>{totalPaginas > 0 ? `Página ${pagina + 1} de ${totalPaginas}` : "Página 0 de 0"}</span>
+          <button type="button" className="arquivo-button arquivo-button-secundario"
+            disabled={carregandoLista || pagina + 1 >= totalPaginas}
+            onClick={() => void carregarArquivos(pagina + 1)}>Próxima</button>
+        </nav>
+      </section>
     </main>
   );
 }
